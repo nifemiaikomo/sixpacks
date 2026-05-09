@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Six Packs" />
+  <meta name="description" content="Your personal gym coach — Push/Pull/Legs with guided timers" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Six Packs</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { background: #0a0a0a; overflow-x: hidden; }
+    body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    #root { min-height: 100vh; }
+    /* PWA install banner */
+    .install-banner {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+      background: #141414; border-top: 1px solid #333; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: 'DM Sans', system-ui, sans-serif; color: #f0f0f0;
+      transform: translateY(100%); transition: transform 0.3s ease;
+    }
+    .install-banner.show { transform: translateY(0); }
+    .install-banner button {
+      border: none; border-radius: 8px; padding: 10px 20px; font-weight: 700;
+      font-family: inherit; cursor: pointer; font-size: 13px;
+    }
+    .install-btn { background: #c8ff00; color: #0a0a0a; }
+    .dismiss-btn { background: transparent; color: #999; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <div id="install-banner" class="install-banner">
+    <div>
+      <div style="font-weight:700;font-size:14px;">Install Six Packs</div>
+      <div style="font-size:12px;color:#999;margin-top:2px;">Add to home screen for the full app experience</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="dismiss-btn" onclick="dismissInstall()">Later</button>
+      <button class="install-btn" onclick="doInstall()">Install</button>
+    </div>
+  </div>
+
+  <script src="bundle.js"></script>
+  <script>
+    // ── Service Worker Registration ──
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").then(reg => {
+        // Check for updates every 30 min
+        setInterval(() => reg.update(), 30 * 60 * 1000);
+        reg.addEventListener("updatefound", () => {
+          const newSW = reg.installing;
+          newSW.addEventListener("statechange", () => {
+            if (newSW.state === "activated") {
+              // New version available — reload to pick up changes
+              if (confirm("Six Packs has been updated! Reload to get the latest version?")) {
+                location.reload();
+              }
+            }
+          });
+        });
+      });
+    }
+
+    // ── PWA Install Prompt ──
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById("install-banner").classList.add("show");
+    });
+
+    function doInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          document.getElementById("install-banner").classList.remove("show");
+        });
+      }
+    }
+
+    function dismissInstall() {
+      document.getElementById("install-banner").classList.remove("show");
+    }
+
+    // Hide banner if already installed
+    window.addEventListener("appinstalled", () => {
+      document.getElementById("install-banner").classList.remove("show");
+    });
+  </script>
+</body>
+</html>
